@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>Бронируй — Бронирование столиков в Брянске</title>
+    <!-- Yandex Maps API -->
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=ваш_api_ключ&lang=ru_RU" type="text/javascript"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #F8F9FA; color: #212529; padding-bottom: 20px; }
+        .app-container { max-width: 500px; margin: 0 auto; background: #FFFFFF; min-height: 100vh; box-shadow: 0 0 25px rgba(0,0,0,0.05); position: relative; }
+        .screen { display: none; padding: 20px 16px 30px; animation: fadeIn 0.25s ease; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px);} to { opacity: 1; transform: translateY(0);} }
+        .main-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding-top: 8px; }
+        .main-header h2 { font-size: 24px; color: #212529; margin: 0; } /* Тёмный цвет заголовка */
+        .profile-icon-btn { background: #E9ECEF; border: none; width: 44px; height: 44px; border-radius: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 24px; color: #2A9D8F; }
+        .restaurant-list { display: flex; flex-direction: column; gap: 12px; }
+        .restaurant-card { background: #FFFFFF; border-radius: 20px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #E9ECEF; cursor: pointer; background-size: cover; background-position: center; min-height: 90px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .restaurant-card.debri-bg { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/10/3a/a9/103aa951e5bb095181368a3ea5d6afb2.jpg'); }
+        .restaurant-card.fabrika-bg { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/c9/9c/20/c99c20a921ed9654dacb1e1a0e9c3c23.jpg'); }
+        .restaurant-card.sibir-bg { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/b8/b5/83/b8b583f94c08256cf38563cba60d0b64.jpg'); }
+        .restaurant-card.wineconn-bg { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/77/51/24/775124bc1c8431c191f585b79f6cf40d.jpg'); }
+        .restaurant-card.terki-bg { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/ff/2d/e7/ff2de74bc6ba5c4d5127e1ec5631287c.jpg'); }
+        .restaurant-card.ikra-bg { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/a7/0a/03/a70a03bc9a0bf65e68098efb8964aca1.jpg'); }
+        .restaurant-card.kioto-bg { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/fe/e8/1a/fee81ac730778aba8975e360676ad2e6.jpg'); }
+        .restaurant-card.pontile-bg { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/17/98/6c/17986c3d51feba28179912b5c515287c.jpg'); }
+        .restaurant-card.zeleniy-bg { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/90/48/77/9048777104e4c535db27d410552b1bdf.jpg'); }
+        .restaurant-card.italy-network-bg { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/09/61/15/0961158ade7f3e34823199d565d78f9a.jpg'); background-position: center; background-size: cover; }
+        .restaurant-card.chacha-network-bg { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/26/04/8b/26048b88b7e6b72141f1f3eba13017c2.jpg'); background-position: center; background-size: cover; }
+        .restaurant-card.chester-network-bg { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://static.tildacdn.com/tild6633-6631-4235-b363-646636373039/photo.jpg'); background-position: center; background-size: cover; }
+        .restaurant-card:active { transform: scale(0.98); }
+        /* Светлый текст с тенью для лучшей читаемости на фото */
+        .restaurant-info h3 { font-size: 18px; font-weight: 700; color: #F0F0F0; text-shadow: 0 2px 4px rgba(0,0,0,0.6); letter-spacing: 0.3px; }
+        .restaurant-meta { display: flex; gap: 12px; font-size: 12px; color: #F8F9FA; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+        .rating { color: #FFD700; text-shadow: 0 1px 1px rgba(0,0,0,0.3); }
+        .arrow-icon { font-size: 20px; color: #FFFFFF; opacity: 0.95; text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+        .back-button { background: #E9ECEF; border: none; font-size: 15px; padding: 8px 18px; border-radius: 40px; margin-bottom: 20px; cursor: pointer; color: #2A9D8F; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+        .restaurant-tabs { display: flex; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid #E9ECEF; padding-bottom: 8px; }
+        .tab-btn { background: transparent; border: none; font-size: 18px; font-weight: 600; padding: 8px 4px; cursor: pointer; color: #6C757D; }
+        .tab-btn.active { color: #2A9D8F; border-bottom: 2px solid #2A9D8F; }
+        .tab-pane { display: none; }
+        .tab-pane.active-pane { display: block; }
+        .restaurant-info-pane { background: #FFFFFF; border-radius: 28px; margin-top: 4px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.04); border: 1px solid #E9ECEF; }
+        .info-header-bg { background-size: cover; background-position: center; padding: 40px 20px 24px; position: relative; }
+        .info-header-bg::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(135deg, rgba(0,0,0,0.55), rgba(0,0,0,0.3)); }
+        .info-header-bg > * { position: relative; z-index: 2; }
+        .info-cuisine-tag { display: inline-block; background: rgba(255,255,255,0.2); backdrop-filter: blur(4px); padding: 4px 12px; border-radius: 30px; font-size: 12px; margin-bottom: 12px; color: white; }
+        .info-content { padding: 20px; }
+        .info-address { font-size: 14px; color: #495057; margin-bottom: 8px; }
+        .info-phone { font-size: 14px; color: #2A9D8F; margin-bottom: 8px; font-weight: 500; }
+        .info-website a { color: #2A9D8F; text-decoration: none; font-weight: 500; }
+        .info-desc { background: #F8F9FA; padding: 14px; border-radius: 24px; margin: 16px 0; font-size: 14px; color: #495057; }
+        .work-table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 13px; }
+        .work-table td { padding: 8px 4px; color: #495057; border-bottom: 1px solid #E9ECEF; }
+        .work-table td:first-child { font-weight: 600; color: #2A9D8F; }
+        .work-table .today-row td { color: #2A9D8F; font-weight: 500; background: #E8F6F4; }
+        .map-widget { margin-top: 20px; border-radius: 24px; overflow: hidden; height: 200px; border: 1px solid #E9ECEF; }
+        #infoMap { width: 100%; height: 100%; }
+        .venue-title { font-size: 26px; font-weight: 700; margin-bottom: 6px; color: #212529; }
+        .venue-address { color: #6C757D; margin-bottom: 20px; font-size: 14px; }
+        .persons-selector { background: #FFFFFF; border-radius: 28px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #E9ECEF; }
+        .persons-control { display: flex; align-items: center; gap: 16px; background: #F8F9FA; padding: 6px 16px; border-radius: 40px; }
+        .persons-control button { background: #E9ECEF; border: none; width: 32px; height: 32px; border-radius: 30px; font-size: 20px; cursor: pointer; color: #2A9D8F; }
+        .persons-control span { font-size: 18px; font-weight: 600; min-width: 30px; text-align: center; color: #212529; }
+        .date-selector { margin-bottom: 20px; }
+        .date-list { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; }
+        .date-btn { background: #F8F9FA; border: 1px solid #E9ECEF; border-radius: 40px; padding: 8px 12px; cursor: pointer; white-space: nowrap; color: #212529; text-align: center; min-width: 65px; }
+        .date-btn.selected { background: #2A9D8F; color: white; border-color: #2A9D8F; }
+        .date-weekday { font-size: 11px; font-weight: 500; }
+        .date-day { font-size: 18px; font-weight: 700; }
+        .time-slots { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; max-height: 140px; overflow-y: auto; padding: 4px 0; }
+        .time-slot { background: #F8F9FA; padding: 10px 18px; border-radius: 60px; font-weight: 500; font-size: 15px; cursor: pointer; border: 1px solid #E9ECEF; color: #212529; }
+        .time-slot.selected { background: #2A9D8F; color: white; border-color: #2A9D8F; }
+        .duration-controls { background: #FFFFFF; border-radius: 28px; padding: 16px 20px; margin: 16px 0; border: 1px solid #E9ECEF; }
+        .duration-header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+        .duration-select { display: flex; align-items: center; gap: 8px; background: #F8F9FA; padding: 6px 12px; border-radius: 40px; }
+        .duration-select input { width: 65px; background: transparent; border: none; color: #212529; font-size: 16px; font-weight: 600; text-align: center; }
+        .duration-select button { background: #E9ECEF; border: none; width: 28px; height: 28px; border-radius: 30px; font-size: 18px; cursor: pointer; color: #2A9D8F; }
+        .until-close-btn { background: #F8F9FA; border: 1px solid #2A9D8F; padding: 6px 16px; border-radius: 40px; cursor: pointer; color: #2A9D8F; }
+        .hall-floorplan { background: #FFFFFF; border-radius: 32px; padding: 16px 12px; margin: 16px 0; border: 1px solid #E9ECEF; }
+        .hall-title { font-weight: 800; font-size: 18px; margin-bottom: 12px; border-left: 4px solid #2A9D8F; padding-left: 12px; color: #212529; }
+        .floorplan-svg-container { background: #F8F9FA; border-radius: 24px; padding: 12px; overflow-x: auto; box-shadow: inset 0 0 0 1px #E9ECEF; }
+        .floorplan-svg { width: 100%; height: auto; display: block; border-radius: 20px; }
+        .table-clickable { cursor: pointer; transition: all 0.1s ease; }
+        .table-clickable.selected-table-svg { filter: drop-shadow(0 0 10px #2A9D8F); stroke: #2A9D8F; stroke-width: 3; }
+        .table-clickable.free-table { filter: drop-shadow(0 0 4px #2ecc71); stroke: #2ecc71; stroke-width: 2; }
+        .table-clickable.busy-table { filter: drop-shadow(0 0 4px #e74c3c); stroke: #e74c3c; stroke-width: 2; }
+        .legend-items { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; font-size: 10px; background: #F8F9FA; padding: 8px 12px; border-radius: 28px; color: #6C757D; }
+        .legend-color { width: 18px; height: 12px; border-radius: 4px; }
+        .selected-table-info { background: #E8F6F4; border-radius: 24px; padding: 10px 14px; margin: 12px 0 8px; display: flex; justify-content: space-between; align-items: center; color: #212529; }
+        .clear-table-btn { background: none; border: none; color: #2A9D8F; font-weight: 600; text-decoration: underline; cursor: pointer; }
+        .book-action { background: #2A9D8F; border: none; width: 100%; padding: 16px; border-radius: 60px; color: white; font-weight: 700; font-size: 18px; margin-top: 12px; cursor: pointer; }
+        .book-action:active { background: #21867a; transform: scale(0.97); }
+        .toast-msg { position: fixed; bottom: 30px; left: 20px; right: 20px; background: #212529; color: white; text-align: center; padding: 12px; border-radius: 60px; font-size: 14px; opacity: 0; transition: 0.2s; pointer-events: none; z-index: 200; }
+        .toast-msg.show { opacity: 1; bottom: 40px; }
+        .small-note { font-size: 11px; color: #6C757D; text-align: center; margin-top: 20px; }
+        .branch-list { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
+        .branch-card { background: #FFFFFF; border-radius: 20px; padding: 16px; border: 1px solid #E9ECEF; cursor: pointer; color: white; background-size: cover; background-position: center; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .branch-card-italy1 { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/09/61/15/0961158ade7f3e34823199d565d78f9a.jpg'); background-position: center; background-size: cover; }
+        .branch-card-italy2 { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/49/ea/2c/49ea2c8b19d202ae3695214b85276e05.jpg'); background-position: center; background-size: cover; }
+        .branch-card-italy3 { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/f2/ae/f8/f2aef8827db975ab7c29697b0def545e.jpg'); background-position: center; background-size: cover; }
+        .branch-card-italy4 { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/92/7a/2b/927a2bef9b3b34fa0b341b307aa6241c.jpg'); background-position: center; background-size: cover; }
+        .branch-card-chacha1 { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/f4/61/c1/f461c13f1203953c39416310ce5ffa83.jpg'); background-position: center; background-size: cover; }
+        .branch-card-chacha2 { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/26/04/8b/26048b88b7e6b72141f1f3eba13017c2.jpg'); background-position: center; background-size: cover; }
+        .branch-card-chacha3 { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/50/4b/d0/504bd08f650633950ff6590e3af77155.jpg'); background-position: center; background-size: cover; }
+        .branch-card-chacha4 { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/f2/a9/c2/f2a9c28008b2a32342d3cb472a8f60d3.jpg'); background-position: center; background-size: cover; }
+        .branch-card-chester1 { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://pp.userapi.com/c638220/v638220570/1aa2d/YbFotzmN8AY.jpg'); background-position: center; background-size: cover; }
+        .branch-card-chester2 { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://i.pinimg.com/1200x/e5/b0/43/e5b043d8b892fd5138e5beec5d1543ba.jpg'); background-position: center; background-size: cover; }
+        .branch-card-chester3 { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://make-eat.ru/assets/cache_image/assets/gallery/256/2248_0x0_ed1.jpg'); background-position: center; background-size: cover; }
+        .branch-card-chester4 { background-image: linear-gradient(0deg, rgba(0,0,0,0.65), rgba(0,0,0,0.5)), url('https://iceberg-32.ru/wp-content/uploads/2020/10/IMG_4886.jpg'); background-position: center; background-size: cover; }
+        .branch-name { font-weight: 700; font-size: 17px; color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+        .branch-address { font-size: 13px; color: #F8F9FA; margin-top: 6px; text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
+        .profile-container { background: #FFFFFF; border-radius: 28px; padding: 20px; margin-bottom: 20px; border: 1px solid #E9ECEF; }
+        .profile-name { font-size: 22px; font-weight: 700; margin-bottom: 4px; color: #212529; }
+        .profile-level { font-size: 14px; color: #2A9D8F; margin-bottom: 24px; }
+        .bonus-stats { display: flex; gap: 16px; margin-bottom: 24px; }
+        .bonus-item { flex: 1; background: #F8F9FA; border-radius: 20px; padding: 12px; text-align: center; }
+        .bonus-value { font-size: 28px; font-weight: 800; color: #2A9D8F; }
+        .bonus-label { font-size: 12px; color: #6C757D; margin-top: 4px; }
+        .discount-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; color: #6C757D; }
+        .progress-bar-bg { background: #E9ECEF; border-radius: 20px; height: 8px; overflow: hidden; margin: 12px 0; }
+        .progress-fill { background: #2A9D8F; height: 100%; width: 0%; }
+        .next-discount { font-size: 12px; color: #2A9D8F; text-align: right; }
+        .scan-btn { background: #2A9D8F; border: none; width: 100%; padding: 14px; border-radius: 40px; font-weight: 700; margin-bottom: 24px; cursor: pointer; color: white; }
+        .profile-menu li { padding: 14px 0; border-bottom: 1px solid #E9ECEF; color: #495057; list-style: none; cursor: pointer; }
+        .version-text { margin-top: 30px; font-size: 11px; color: #6C757D; text-align: center; }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div id="mainScreen" class="screen active">
+        <div class="main-header"><h2>🍽 Рестораны Брянска</h2><button class="profile-icon-btn" id="openProfileBtn">👤</button></div>
+        <div class="restaurant-list" id="restaurantList"></div>
+        <div class="small-note">* Нажми на ресторан, чтобы посмотреть информацию или забронировать стол</div>
+    </div>
+    <div id="profileScreen" class="screen">
+        <button class="back-button" id="backFromProfileBtn">← На главную</button>
+        <div class="profile-container">
+            <div class="profile-name">Гость</div>
+            <div class="profile-level">Ваш уровень: Start</div>
+            <div class="bonus-stats"><div class="bonus-item"><div class="bonus-value" id="profilePoints">63</div><div class="bonus-label">Баллы</div></div>
+                <div class="bonus-item"><div class="bonus-value" id="profileDiscount">0%</div><div class="bonus-label">Скидки</div></div></div>
+            <div class="discount-row"><span>0%</span><span>5%</span><span>10%</span></div>
+            <div class="progress-bar-bg"><div class="progress-fill" id="progressFill"></div></div>
+            <div class="next-discount" id="nextDiscountText"></div>
+            <button class="scan-btn" id="scanReceiptBtn">СКАНИРОВАТЬ ЧЕК</button>
+            <ul class="profile-menu"><li>Мои данные</li><li>Чат поддержки</li><li>Получать уведомления</li><li>Правила бонусной программы</li><li>Выход</li></ul>
+            <div class="version-text">Версия 9.3.4 293</div>
+        </div>
+    </div>
+    <div id="branchScreen" class="screen"><button class="back-button" id="backFromBranchBtn">← На главную</button><div class="select-hint" id="branchHint">ВЫБЕРИТЕ ЗАВЕДЕНИЕ</div><div class="branch-list" id="branchListContainer"></div></div>
+    <div id="venueScreen" class="screen">
+        <button class="back-button" id="backToMainFromVenueBtn">← На главную</button>
+        <div class="venue-header"><div class="venue-title" id="venueName">Ресторан</div><div class="venue-address" id="venueAddress"></div></div>
+        <div class="restaurant-tabs"><button class="tab-btn active" data-tab="info">Инфо</button><button class="tab-btn" data-tab="booking">Заказ стола</button></div>
+        <div id="infoTab" class="tab-pane active-pane"><div class="restaurant-info-pane" id="dynamicInfoPane"></div></div>
+        <div id="bookingTab" class="tab-pane">
+            <div class="persons-selector"><span>👥 Количество персон</span><div class="persons-control"><button id="decPersons">−</button><span id="personsCount">2</span><button id="incPersons">+</button></div></div>
+            <div class="date-selector"><div class="date-list" id="dateListContainer"></div></div>
+            <div class="time-slots" id="timeSlotsContainer"></div>
+            <div class="duration-controls"><div class="duration-header"><span>⏱ Длительность</span><div class="duration-select"><button id="decDuration">−</button><input type="text" id="durationHours" value="2.5" readonly><button id="incDuration">+</button></div><button id="untilCloseBtn" class="until-close-btn">До закрытия</button></div></div>
+            <div id="hallContainer" style="display: none;" class="hall-floorplan"><div class="hall-title">🗺️ План зала (свободные столы — зелёные)</div><div class="floorplan-svg-container"><svg id="floorSvg" class="floorplan-svg" viewBox="0 0 700 500" xmlns="http://www.w3.org/2000/svg"></svg></div><div class="legend-items"><div class="legend-item"><div class="legend-color" style="background:#2ecc71;"></div><span>Свободен</span></div><div class="legend-item"><div class="legend-color" style="background:#e74c3c;"></div><span>Занят</span></div><div class="legend-item"><div class="legend-color" style="background:#2A9D8F;"></div><span>Выбран</span></div></div><div class="selected-table-info" id="selectedTableInfo" style="display: none;"><span>🍽️ Выбран столик: <strong id="selectedTableNumber"></strong></span><button class="clear-table-btn" id="clearTableBtn">Сменить</button></div></div>
+            <button class="book-action" id="confirmBookBtn">📌 Забронировать</button>
+            <div class="small-note">* Выберите дату, время, длительность — затем столик на схеме</div>
+        </div>
+    </div>
+    <div id="toastMsg" class="toast-msg">✨ Столик забронирован!</div>
+</div>
+<script>
+    let userPoints = 63, userSpent = 3179;
+    const target5 = 125000, target10 = 250000;
+    function updateProfileUI() {
+        document.getElementById('profilePoints').innerText = userPoints;
+        let discount = userSpent >= target10 ? 10 : (userSpent >= target5 ? 5 : 0);
+        document.getElementById('profileDiscount').innerText = discount + '%';
+        let percent = Math.min(100, (userSpent / target10) * 100);
+        document.getElementById('progressFill').style.width = percent + '%';
+        let nextText = userSpent < target5 ? `Для скидки 5% накопить ${(target5 - userSpent).toLocaleString()} ₽` : (userSpent < target10 ? `Для скидки 10% накопить ${(target10 - userSpent).toLocaleString()} ₽` : 'Максимальная скидка 10%');
+        document.getElementById('nextDiscountText').innerText = nextText;
+    }
+    const coords = {
+        debri: { lat: 53.239009, lon: 34.372415 },
+        fabrika: { lat: 53.309004, lon: 34.311722 },
+        sibir: { lat: 53.265791, lon: 34.290488 },
+        wineconn: { lat: 53.239009, lon: 34.372415 },
+        kioto: { lat: 53.239010, lon: 34.372413 },
+        terki: { lat: 53.244214, lon: 34.364011 },
+        ikra: { lat: 53.242308, lon: 34.364705 },
+        pontile: { lat: 53.240014, lon: 34.366587 },
+        zeleniy: { lat: 53.252421, lon: 34.372935 },
+        italy1: { lat: 53.265898, lon: 34.292188 },
+        italy2: { lat: 53.238393, lon: 34.371415 },
+        italy3: { lat: 53.265770, lon: 34.334732 },
+        italy4: { lat: 53.309463, lon: 34.305348 },
+        chacha1: { lat: 53.303825, lon: 34.299900 },
+        chacha2: { lat: 53.265825, lon: 34.341703 },
+        chacha3: { lat: 53.252430, lon: 34.373037 },
+        chacha4: { lat: 53.211855, lon: 34.419984 },
+        chester1: { lat: 53.273903, lon: 34.318002 },
+        chester2: { lat: 53.309935, lon: 34.305387 },
+        chester3: { lat: 53.224081, lon: 34.317846 },
+        chester4: { lat: 53.277225, lon: 34.224453 }
+    };
+    
+    function getScheduleText(venue) {
+        if (venue.id === 'wineconn') return { monThu: "12:00 - 23:00", friSat: "12:00 - 00:00", sun: "12:00 - 23:00" };
+        if (venue.id === 'debri') return { monThu: "12:00 - 00:00", friSat: "12:00 - 01:00", sun: "12:00 - 00:00" };
+        if (venue.id === 'fabrika') return { monTue: "выходной", wed: "12:00 - 00:00", thu: "12:00 - 02:00", friSat: "12:00 - 05:00", sun: "12:00 - 02:00" };
+        if (venue.id === 'sibir') return { monThu: "12:00 - 23:00", friSat: "12:00 - 00:00", sun: "12:00 - 23:00" };
+        if (venue.id === 'terki') return { monFri: "08:00 - 22:00", satSun: "09:00 - 23:00" };
+        if (venue.id === 'ikra') return { sunThu: "12:00 - 23:00", friSat: "12:00 - 00:00" };
+        if (venue.id === 'kioto') return { wedThu: "14:00 - 00:00", friSat: "14:00 - 02:00", sun: "14:00 - 00:00", closed: "Пн-Вт — закрыто" };
+        if (venue.id === 'pontile' || venue.id === 'zeleniy') return { all: "11:00 - 00:00" };
+        if (venue.id === 'chacha1' || venue.id === 'chacha2' || venue.id === 'chacha3' || venue.id === 'chacha4') return { monThu: "11:00 - 00:00", friSat: "11:00 - 01:00", sun: "11:00 - 00:00" };
+        if (venue.id === 'chester1') return { sunThu: "12:00 - 23:00", friSat: "12:00 - 00:00" };
+        if (venue.id === 'chester2') return { all: "12:00 - 23:00" };
+        if (venue.id === 'chester3') return { sunThu: "12:00 - 23:00", friSat: "12:00 - 00:00" };
+        if (venue.id === 'chester4') return { sunThu: "12:00 - 23:00", friSat: "12:00 - 00:00" };
+        return { monThu: "12:00 - 22:00", friSat: "12:00 - 23:00", sun: "12:00 - 22:00" };
+    }
+    
+    const singleRestaurants = [
+        { id: "debri", name: "Дебри", address: "ул. Набережная, 16, 1 этаж", phone: "+7 (4832) 32-19-29", website: "https://debrirest.ru/", lat: coords.debri.lat, lon: coords.debri.lon, rating: "4.7 ★", cuisine: "мясо & стейки", description: "Гастрономическое пространство сказочного леса, построенное вокруг русской печи. Переосмысленные рецепты традиционных блюд и самые яркие элементы современной кухни от бренд-шефа Кирилла Зываря", photos: ["https://i.pinimg.com/1200x/10/3a/a9/103aa951e5bb095181368a3ea5d6afb2.jpg"] },
+        { id: "fabrika", name: "ФАБРИКА", address: "ул. Майской Стачки, 11", phone: "+7 (4832) 32-20-12", website: "https://fabrikarest.ru/", lat: coords.fabrika.lat, lon: coords.fabrika.lon, rating: "4.5 ★", cuisine: "гриль&смокер, пивная кухня, мясо&стейки", description: "FABRIKA – мультиформатный развлекательный комплекс, где есть всё что нужно для ресторанного отдыха, и даже больше!\n\n- Ресторан с уникальными сортами пива и авторской кухней;\n- Крупнейшая в регионе клубно-концертная площадка, вместимостью до 2000 человек;\n- Универсальный банкетный зал с открытой верандой;\n- Камерный караоке-бар.", photos: ["https://i.pinimg.com/1200x/c9/9c/20/c99c20a921ed9654dacb1e1a0e9c3c23.jpg"] },
+        { id: "sibir", name: "Сибирь", address: "посёлок Путёвка, микрорайон Мегаполис-Парк, 1/3", phone: "+7 (4832) 34-55-00", website: "https://sibirrest.ru/", lat: coords.sibir.lat, lon: coords.sibir.lon, rating: "4.6 ★", cuisine: "русская", description: "Атмосферный ресторан русской кухни. Традиционные рецепты и современная подача. Уютный зал с камином и летняя веранда.", photos: ["https://i.pinimg.com/1200x/b8/b5/83/b8b583f94c08256cf38563cba60d0b64.jpg"] },
+        { id: "wineconn", name: "Вайн Коннекшн", address: "Набережная ул., 16, 4 этаж", phone: "+7 (4832) 32-19-29", website: "https://wine-connection.ru/", lat: coords.wineconn.lat, lon: coords.wineconn.lon, rating: "4.4 ★", cuisine: "паназиатская, пицца", description: "Панорамный ресторан якинику с более 200 позиций вин из разных уголков мира<br>Бренд-шеф: Кирилл Зыварь", photos: ["https://i.pinimg.com/1200x/77/51/24/775124bc1c8431c191f585b79f6cf40d.jpg"] },
+        { id: "terki", name: "Тёрки", address: "проспект Ленина, 39", phone: "+7 (915) 530-09-71", website: "https://tryterki.ru/app", lat: coords.terki.lat, lon: coords.terki.lon, rating: "4.3 ★", cuisine: "бистро-драничная", description: "Бистро-драничная в самом сердце города Брянск. Мы про ТРУУУ подход во всем, а картошка это основа нашей концепции.", photos: ["https://i.pinimg.com/1200x/ff/2d/e7/ff2de74bc6ba5c4d5127e1ec5631287c.jpg"] },
+        { id: "ikra", name: "Икра", address: "пл. Карла Маркса, 7", phone: "+7 (4832) 73-37-37", website: "https://xn----7sbezkduudl6m.xn--p1ai/", lat: coords.ikra.lat, lon: coords.ikra.lon, rating: "4.7 ★", cuisine: "рыбная", description: "Ресторан рыбной кухни. Свежая рыба и морепродукты, авторские блюда от шеф-повара. Уютная атмосфера и безупречный сервис.", photos: ["https://i.pinimg.com/1200x/a7/0a/03/a70a03bc9a0bf65e68098efb8964aca1.jpg"] },
+        { id: "kioto", name: "Киото", address: "Набережная ул., 16, -1 этаж", phone: "+7 (4832) 32-19-29", website: "https://kyotoizakaya.ru/", lat: coords.kioto.lat, lon: coords.kioto.lon, rating: "4.5 ★", cuisine: "паназиатская, суши", description: "Киото - это izakaya, а именно японский бар с разнообразными блюдами и яркими вкусами.", photos: ["https://i.pinimg.com/1200x/fe/e8/1a/fee81ac730778aba8975e360676ad2e6.jpg"] },
+        { id: "pontile", name: "Понтиле", address: "ул. Фокина, 27/43", phone: "+7 (4832) 74-17-52", website: "https://pontile.info/", lat: coords.pontile.lat, lon: coords.pontile.lon, rating: "4.2 ★", cuisine: "средиземноморская", description: "Ресторан средиземноморской кухни «Понтиле» – место, где в первую очередь ценят вкус.", photos: ["https://i.pinimg.com/1200x/17/98/6c/17986c3d51feba28179912b5c515287c.jpg"] },
+        { id: "zeleniy", name: "Зеленый", address: "Октябрьская ул., 114", phone: "+7 (4832) 34-43-66", website: "https://taplink.cc/z.rest", lat: coords.zeleniy.lat, lon: coords.zeleniy.lon, rating: "4.6 ★", cuisine: "европейская", description: "Ресторан НЕ обычных цен💚 Ресторан «Зелёный» расположен в самом центре Брянска и известен своей уникальной системой обслуживания: гости оплачивают вход, а блюда подаются по необычно привлекательным ценам.", photos: ["https://i.pinimg.com/1200x/90/48/77/9048777104e4c535db27d410552b1bdf.jpg"] }
+    ];
+    
+    const italianBranches = [
+        { id: "italy1", name: "Итальянцы | Мегаполис Парк", address: "Брянск, Мегаполис Парк, д.1", phone: "33-11-02", website: "https://mgp-italy-pizza.ru/", lat: coords.italy1.lat, lon: coords.italy1.lon, scheduleMonThu: "09:00 - 22:00", scheduleFri: "09:00 - 23:00", scheduleSatSun: "10:00 - 23:00", photos: ["https://i.pinimg.com/1200x/09/61/15/0961158ade7f3e34823199d565d78f9a.jpg"], cuisine: "итальянская", description: "Итальянское кафе с неаполитанской пиццей, закусками antipasti и домашней пастой в самом оживленном районе города" },
+        { id: "italy2", name: "Итальянцы | Набережная", address: "Брянск, ул. Фокина, д.2", phone: "33-11-05", website: "https://italy-pizza.ru/naberejnaya", lat: coords.italy2.lat, lon: coords.italy2.lon, scheduleMonThu: "12:00 - 22:00", scheduleFriSat: "12:00 - 23:00", scheduleSun: "12:00 - 22:00", photos: ["https://i.pinimg.com/1200x/49/ea/2c/49ea2c8b19d202ae3695214b85276e05.jpg"], cuisine: "итальянская", description: "Итальянское кафе с неаполитанской пиццей, закусками antipasti и домашней пастой в самом оживленном районе города" },
+        { id: "italy3", name: "Итальянцы | Советская", address: "Брянск, Советская, д.112", phone: "33-11-07", website: "https://sov-italy-pizza.ru/", lat: coords.italy3.lat, lon: coords.italy3.lon, scheduleMonThu: "10:00 - 22:00", scheduleFriSat: "10:00 - 23:00", scheduleSun: "10:00 - 22:00", photos: ["https://i.pinimg.com/1200x/f2/ae/f8/f2aef8827db975ab7c29697b0def545e.jpg"], cuisine: "итальянская", description: "Итальянское кафе с неаполитанской пиццей, закусками antipasti и домашней пастой в самом оживленном районе города" },
+        { id: "italy4", name: "Итальянцы | Бежица", address: "Брянск, 3 интернационала, 17", phone: "33-11-40", website: "https://bej-italy-pizza.ru/", lat: coords.italy4.lat, lon: coords.italy4.lon, scheduleMonThu: "12:00 - 22:00", scheduleFriSat: "12:00 - 23:00", scheduleSun: "12:00 - 22:00", photos: ["https://i.pinimg.com/1200x/92/7a/2b/927a2bef9b3b34fa0b341b307aa6241c.jpg"], cuisine: "итальянская", description: "Итальянское кафе с неаполитанской пиццей, закусками antipasti и домашней пастой в самом оживленном районе города" }
+    ];
+    
+    const chachaBranches = [
+        { id: "chacha1", name: "Ресторан Чача | Орловская", address: "Орловская ул., 1", phone: "340-011", website: "https://chacha32.ru/", lat: coords.chacha1.lat, lon: coords.chacha1.lon, scheduleMonThu: "11:00 - 00:00", scheduleFriSat: "11:00 - 01:00", scheduleSun: "11:00 - 00:00", photos: ["https://i.pinimg.com/1200x/f4/61/c1/f461c13f1203953c39416310ce5ffa83.jpg"], cuisine: "кавказская", description: "Ресторан кавказской кухни" },
+        { id: "chacha2", name: "Ресторан Чача | Войстроченко", address: "Войстроченко ул., 1", phone: "344-700", website: "https://chacha32.ru/", lat: coords.chacha2.lat, lon: coords.chacha2.lon, scheduleMonThu: "11:00 - 00:00", scheduleFriSat: "11:00 - 01:00", scheduleSun: "11:00 - 00:00", photos: ["https://i.pinimg.com/1200x/26/04/8b/26048b88b7e6b72141f1f3eba13017c2.jpg"], cuisine: "кавказская", description: "Ресторан кавказской кухни" },
+        { id: "chacha3", name: "Ресторан Чача | Октябрьская", address: "Октябрьская ул., 114", phone: "337-300", website: "https://chacha32.ru/", lat: coords.chacha3.lat, lon: coords.chacha3.lon, scheduleMonThu: "11:00 - 00:00", scheduleFriSat: "11:00 - 01:00", scheduleSun: "11:00 - 00:00", photos: ["https://i.pinimg.com/1200x/50/4b/d0/504bd08f650633950ff6590e3af77155.jpg"], cuisine: "кавказская", description: "Ресторан кавказской кухни" },
+        { id: "chacha4", name: "Ресторан Чача | Дзержинского", address: "Дзержинского ул., 5", phone: "266-220", website: "https://chacha32.ru/", lat: coords.chacha4.lat, lon: coords.chacha4.lon, scheduleMonThu: "11:00 - 00:00", scheduleFriSat: "11:00 - 01:00", scheduleSun: "11:00 - 00:00", photos: ["https://i.pinimg.com/1200x/f2/a9/c2/f2a9c28008b2a32342d3cb472a8f60d3.jpg"], cuisine: "кавказская", description: "Ресторан кавказской кухни" }
+    ];
+    
+    const chesterBranches = [
+        { id: "chester1", name: "Честер Рестобар", address: "ул. Объездная, 32", phone: "+7 (4832) 314 000", website: "https://chester32.ru/restobar", lat: coords.chester1.lat, lon: coords.chester1.lon, scheduleSunThu: "12:00 - 23:00", scheduleFriSat: "12:00 - 00:00", photos: ["https://pp.userapi.com/c638220/v638220570/1aa2d/YbFotzmN8AY.jpg"], cuisine: "европейская", description: "Ресторан европейской кухни" },
+        { id: "chester2", name: "Честер Бар", address: "ул. Комсомольская, 12", phone: "+7 (4832) 312 000", website: "https://chester32.ru/chesterbar", lat: coords.chester2.lat, lon: coords.chester2.lon, scheduleAll: "12:00 - 23:00", photos: ["https://i.pinimg.com/1200x/e5/b0/43/e5b043d8b892fd5138e5beec5d1543ba.jpg"], cuisine: "европейская", description: "Бар с европейской кухней" },
+        { id: "chester3", name: "Честер Паб", address: "пр-т Станке Димитрова, 106 А", phone: "+7 (4832) 305 000", website: "https://chester32.ru/chesterpub", lat: coords.chester3.lat, lon: coords.chester3.lon, scheduleSunThu: "12:00 - 23:00", scheduleFriSat: "12:00 - 00:00", photos: ["https://make-eat.ru/assets/cache_image/assets/gallery/256/2248_0x0_ed1.jpg"], cuisine: "европейская", description: "Паб с европейской кухней" },
+        { id: "chester4", name: "Честер Гриль-бар", address: "пос. Мичуринский, ул. Пивоваренная", phone: "+7 (4832) 303 003", website: "https://chesterbrewery.ru/Chesterbar", lat: coords.chester4.lat, lon: coords.chester4.lon, scheduleSunThu: "12:00 - 23:00", scheduleFriSat: "12:00 - 00:00", photos: ["https://iceberg-32.ru/wp-content/uploads/2020/10/IMG_4886.jpg"], cuisine: "гриль", description: "Гриль-бар" }
+    ];
+    
+    const mainRestaurantsList = [ ...singleRestaurants, 
+        { id: "italy_network", name: "Итальянцы", isNetwork: true, networkType: "italian", address: "4 ресторана", rating: "4.8 ★", photos: ["https://i.pinimg.com/1200x/09/61/15/0961158ade7f3e34823199d565d78f9a.jpg"], cuisine: "итальянская", description: "Итальянское кафе с неаполитанской пиццей, закусками antipasti и домашней пастой в самом оживленном районе города" }, 
+        { id: "chacha_network", name: "Чача", isNetwork: true, networkType: "chacha", address: "4 ресторана", rating: "4.6 ★", photos: ["https://i.pinimg.com/1200x/26/04/8b/26048b88b7e6b72141f1f3eba13017c2.jpg"], cuisine: "кавказская", description: "Ресторан кавказской кухни" }, 
+        { id: "chester_network", name: "Честер", isNetwork: true, networkType: "chester", address: "4 ресторана", rating: "4.5 ★", photos: ["https://static.tildacdn.com/tild6633-6631-4235-b363-646636373039/photo.jpg"], cuisine: "европейская", description: "Ресторан европейской кухни" } 
+    ];
+
+    let currentVenue = null, selectedDate = null, selectedTime = null, selectedDurationHours = 2.5, untilClose = false, selectedTableId = null, personsCount = 2;
+    let infoMapInstance = null;
+
+    function showToast(msg) { let toast = document.getElementById('toastMsg'); toast.innerText = msg; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2500); }
+    function getWeekdayName(date) { const weekdays = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']; return weekdays[date.getDay()]; }
+    function generateDates() { let dates = []; let today = new Date(); for (let i = 0; i <= 45; i++) { let d = new Date(today); d.setDate(today.getDate() + i); dates.push(d); } return dates; }
+    
+    function getWorkingHoursForDate(venue, date) {
+        let day = date.getDay();
+        if (venue.id === 'debri') {
+            return "12:00 - 23:30";
+        }
+        if (venue.id === 'fabrika') {
+            if (day === 1 || day === 2) return "closed";
+            if (day === 3) return "12:00 - 00:00";
+            if (day === 4) return "12:00 - 02:00";
+            if (day === 5 || day === 6) return "12:00 - 05:00";
+            return "12:00 - 02:00";
+        }
+        if (venue.id === 'wineconn') return (day === 5 || day === 6) ? "12:00 - 00:00" : "12:00 - 23:00";
+        if (venue.id === 'terki') return (day === 0 || day === 6) ? "09:00 - 23:00" : "08:00 - 22:00";
+        if (venue.id === 'ikra') return (day === 5 || day === 6) ? "12:00 - 00:00" : "12:00 - 23:00";
+        if (venue.id === 'kioto') {
+            if (day === 1 || day === 2) return "closed";
+            if (day === 3 || day === 4 || day === 0) return "14:00 - 00:00";
+            return "14:00 - 02:00";
+        }
+        if (venue.id === 'pontile' || venue.id === 'zeleniy') return "11:00 - 00:00";
+        if (venue.id === 'chacha1' || venue.id === 'chacha2' || venue.id === 'chacha3' || venue.id === 'chacha4') return (day === 5 || day === 6) ? "11:00 - 01:00" : "11:00 - 00:00";
+        if (venue.id === 'chester1' || venue.id === 'chester3' || venue.id === 'chester4') return (day === 5 || day === 6) ? "12:00 - 00:00" : "12:00 - 23:00";
+        if (venue.id === 'chester2') return "12:00 - 23:00";
+        return "12:00 - 22:00";
+    }
+    function parseTimeRange(range) { if (range === "closed") return { openHour: 0, closeHour: 0, closed: true }; let [open, close] = range.split(' - ').map(t => t.trim()); let getHour = (t) => { let [h,m] = t.split(':'); return parseInt(h) + (m ? parseInt(m)/60 : 0); }; return { openHour: getHour(open), closeHour: getHour(close), closed: false }; }
+    function generateTimeSlots(venue, date) {
+        let range = getWorkingHoursForDate(venue, date);
+        let { openHour, closeHour, closed } = parseTimeRange(range);
+        if (closed) return [];
+        let slots = []; let now = new Date(); let isToday = date.toDateString() === now.toDateString();
+        
+        if (venue.id === 'debri') {
+            for (let hour = 12; hour < 23; hour++) {
+                slots.push(`${String(hour).padStart(2,'0')}:00`);
+                slots.push(`${String(hour).padStart(2,'0')}:30`);
+            }
+            slots.push("23:00");
+            slots.push("23:30");
+            if (isToday) {
+                slots = slots.filter(slot => {
+                    let [h,m] = slot.split(':');
+                    let slotDateTime = new Date(date);
+                    slotDateTime.setHours(parseInt(h), parseInt(m), 0);
+                    return slotDateTime > now;
+                });
+            }
+            return slots;
+        }
+        
+        for (let hour = Math.floor(openHour); hour < Math.floor(closeHour); hour++) {
+            for (let minute of [0, 30]) {
+                let timeValue = hour + minute/60;
+                if (timeValue >= closeHour) continue;
+                let timeStr = `${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`;
+                if (isToday) { let slotDateTime = new Date(date); slotDateTime.setHours(hour, minute, 0); if (slotDateTime <= now) continue; }
+                slots.push(timeStr);
+            }
+        }
+        return slots;
+    }
+    function renderDateSelector(venue) {
+        let dates = generateDates();
+        let container = document.getElementById('dateListContainer');
+        container.innerHTML = '';
+        dates.forEach(d => {
+            let btn = document.createElement('button');
+            btn.className = 'date-btn';
+            btn.innerHTML = `<div class="date-weekday">${getWeekdayName(d)}</div><div class="date-day">${d.getDate()}</div>`;
+            btn.onclick = () => {
+                document.querySelectorAll('.date-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                selectedDate = d;
+                selectedTime = null;
+                renderTimeSlots(venue);
+                document.getElementById('hallContainer').style.display = 'none';
+                selectedTableId = null;
+                document.getElementById('selectedTableInfo').style.display = 'none';
+            };
+            container.appendChild(btn);
+        });
+    }
+    function renderTimeSlots(venue) {
+        if (!selectedDate) return;
+        let slots = generateTimeSlots(venue, selectedDate);
+        let container = document.getElementById('timeSlotsContainer');
+        container.innerHTML = '';
+        if (slots.length === 0) { container.innerHTML = '<div style="padding: 20px; text-align: center; color: #6C757D;">Ресторан закрыт в этот день</div>'; return; }
+        slots.forEach(slot => {
+            let btn = document.createElement('div');
+            btn.className = 'time-slot';
+            btn.innerText = slot;
+            btn.onclick = () => {
+                document.querySelectorAll('.time-slot').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                selectedTime = slot;
+                document.getElementById('hallContainer').style.display = 'none';
+                selectedTableId = null;
+                document.getElementById('selectedTableInfo').style.display = 'none';
+            };
+            container.appendChild(btn);
+        });
+    }
+    function renderHall() {
+        if (!selectedDate || !selectedTime) { showToast('Сначала выберите дату и время'); return false; }
+        document.getElementById('hallContainer').style.display = 'block';
+        let svg = document.getElementById('floorSvg');
+        svg.innerHTML = `<rect x="10" y="10" width="680" height="480" rx="28" fill="#fdf7ed" stroke="#b7a07e" stroke-width="2.5" stroke-dasharray="8 4"/>
+            <rect x="30" y="18" width="150" height="38" rx="10" fill="#d4e6f5" stroke="#5a7d9a" stroke-width="1.8" /><text x="105" y="42" font-size="9" fill="#2c5a7a" text-anchor="middle">ОКНО</text>
+            <rect x="210" y="18" width="170" height="38" rx="10" fill="#d4e6f5" stroke="#5a7d9a" stroke-width="1.8" /><text x="295" y="42" font-size="9" fill="#2c5a7a" text-anchor="middle">ПАНОРАМНОЕ ОКНО</text>
+            <rect x="420" y="18" width="150" height="38" rx="10" fill="#d4e6f5" stroke="#5a7d9a" stroke-width="1.8" /><text x="495" y="42" font-size="9" fill="#2c5a7a" text-anchor="middle">ОКНО</text>
+            <rect x="20" y="80" width="120" height="80" rx="14" fill="#f1e2cc" stroke="#c2a15b" stroke-width="2" /><text x="80" y="112" font-size="11" fill="#a06e2c" text-anchor="middle">🎤 СЦЕНА</text>
+            <rect x="540" y="100" width="130" height="65" rx="16" fill="#d9cfb0" stroke="#b98f48" stroke-width="2" /><text x="605" y="130" font-size="12" fill="#5a3e1f" text-anchor="middle">🍸 БАР</text>
+            <rect x="30" y="210" width="110" height="80" rx="18" fill="#eadbbf" stroke="#c2a15b" stroke-width="1.8" stroke-dasharray="5 3"/><text x="85" y="242" font-size="10" fill="#866633" text-anchor="middle">VIP ЛОЖА</text>
+            <path d="M590 380 L680 380 L680 470 L590 470 Z" fill="#dbcaa3" stroke="#b68b40" stroke-width="1.8" /><text x="635" y="418" font-size="10" fill="#5c451f" text-anchor="middle">🌿 Терраса</text>`;
+        let tables = [ {cx:130,cy:190,r:18,id:1},{cx:210,cy:190,r:18,id:2},{cx:290,cy:190,r:18,id:3},{cx:370,cy:190,r:18,id:4},
+            {cx:170,cy:270,r:20,id:5},{cx:260,cy:270,r:20,id:6},{cx:350,cy:270,r:20,id:7},{cx:440,cy:270,r:20,id:8},
+            {x:520,y:220,w:50,h:45,id:9},{x:520,y:280,w:50,h:45,id:10},
+            {cx:130,cy:380,r:18,id:11},{cx:210,cy:380,r:18,id:12},{cx:290,cy:380,r:18,id:13},{cx:370,cy:380,r:18,id:14},
+            {x:160,y:430,w:70,h:40,id:15},{x:380,y:430,w:70,h:40,id:16} ];
+        let busyTables = [2,5,8,12];
+        tables.forEach(t => {
+            let isBusy = busyTables.includes(t.id);
+            let fill = isBusy ? '#e74c3c' : '#2ecc71';
+            let stroke = isBusy ? '#c0392b' : '#27ae60';
+            if (t.cx) {
+                let circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', t.cx); circle.setAttribute('cy', t.cy); circle.setAttribute('r', t.r);
+                circle.setAttribute('fill', fill); circle.setAttribute('stroke', stroke); circle.setAttribute('stroke-width', '2');
+                circle.classList.add('table-clickable');
+                if (!isBusy) circle.classList.add('free-table'); else circle.classList.add('busy-table');
+                circle.setAttribute('data-table', t.id);
+                circle.onclick = (e) => { if (!isBusy) selectTable(t.id, e.target); else showToast('Этот столик уже занят'); };
+                svg.appendChild(circle);
+                let text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', t.cx); text.setAttribute('y', t.cy+4); text.setAttribute('font-size', '9'); text.setAttribute('fill', '#2c2416'); text.setAttribute('text-anchor', 'middle');
+                text.innerText = `Ст.${t.id}`;
+                svg.appendChild(text);
+            } else {
+                let rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                rect.setAttribute('x', t.x); rect.setAttribute('y', t.y); rect.setAttribute('width', t.w); rect.setAttribute('height', t.h); rect.setAttribute('rx', '12');
+                rect.setAttribute('fill', fill); rect.setAttribute('stroke', stroke); rect.setAttribute('stroke-width', '2');
+                rect.classList.add('table-clickable');
+                if (!isBusy) rect.classList.add('free-table'); else rect.classList.add('busy-table');
+                rect.setAttribute('data-table', t.id);
+                rect.onclick = (e) => { if (!isBusy) selectTable(t.id, e.target); else showToast('Этот столик уже занят'); };
+                svg.appendChild(rect);
+                let text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', t.x + t.w/2); text.setAttribute('y', t.y + t.h/2 + 4); text.setAttribute('font-size', '9'); text.setAttribute('fill', '#2c2416'); text.setAttribute('text-anchor', 'middle');
+                text.innerText = `Ст.${t.id}`;
+                svg.appendChild(text);
+            }
+        });
+        return true;
+    }
+    function selectTable(id, element) { document.querySelectorAll('.table-clickable').forEach(el => el.classList.remove('selected-table-svg')); element.classList.add('selected-table-svg'); selectedTableId = id; document.getElementById('selectedTableInfo').style.display = 'flex'; document.getElementById('selectedTableNumber').innerText = id; }
+    function clearTableSelection() { selectedTableId = null; document.querySelectorAll('.table-clickable').forEach(el => el.classList.remove('selected-table-svg')); document.getElementById('selectedTableInfo').style.display = 'none'; }
+    function renderInfoPane(venue) {
+        let container = document.getElementById('dynamicInfoPane');
+        let bg = venue.photos?.[0] || '';
+        let schedule = getScheduleText(venue);
+        let scheduleHtml = '';
+        if (schedule.all) scheduleHtml = `<table class="work-table"><tr><td>Ежедневно</td><td>${schedule.all}</td></tr></table>`;
+        else if (schedule.monTue) scheduleHtml = `<table class="work-table"><tr><td>Пн–Вт</td><td>${schedule.monTue}</td></tr><tr><td>Ср</td><td>${schedule.wed}</td></tr><tr><td>Чт</td><td>${schedule.thu}</td><tr><td>Пт–Сб</td><td>${schedule.friSat}</td><tr><td>Вс</td><td>${schedule.sun}</td></tr></table>`;
+        else if (schedule.monFri) scheduleHtml = `<table class="work-table"><tr><td>Пн–Пт</td><td>${schedule.monFri}</td></tr><tr><td>Сб–Вс</td><td>${schedule.satSun}</td></tr></table>`;
+        else if (schedule.sunThu) scheduleHtml = `<table class="work-table"><tr><td>Вс–Чт</td><td>${schedule.sunThu}</td></tr><tr><td>Пт–Сб</td><td>${schedule.friSat}</td></tr></tr>`;
+        else if (schedule.wedThu) scheduleHtml = `<table class="work-table"><tr><td>Ср–Чт, Вс</td><td>${schedule.wedThu}</td><tr><td>Пт–Сб</td><td>${schedule.friSat}</td><tr><td>Пн–Вт</td><td>закрыто</td></tr></table>`;
+        else scheduleHtml = `<table class="work-table"><tr><td>Пн–Чт</td><td>${schedule.monThu || "12:00 - 22:00"}</td></tr><tr><td>Пт–Сб</td><td>${schedule.friSat || "12:00 - 23:00"}<tr><td>Вс</td><td>${schedule.sun || "12:00 - 22:00"}</td></tr></table>`;
+        container.innerHTML = `<div class="info-header-bg" style="background-image:url('${bg}')"><div class="info-cuisine-tag">${venue.cuisine||'Кухня'}</div></div><div class="info-content"><div class="info-address">📍 ${venue.address}</div>${venue.phone?`<div class="info-phone">📞 ${venue.phone}</div>`:''}${venue.website?`<div class="info-website">🌐 <a href="${venue.website}" target="_blank">${venue.website}</a></div>`:''}<div class="info-desc">${venue.description.replace(/\n/g,'<br>')}</div><div><strong>Режим работы:</strong></div>${scheduleHtml}<div class="map-widget" id="infoMapWidget"><div id="infoMap" style="width:100%;height:100%;"></div></div></div>`;
+        setTimeout(()=>{ if(window.ymaps && venue.lat && venue.lon){ if(infoMapInstance) infoMapInstance.destroy(); infoMapInstance = new ymaps.Map("infoMap",{center:[venue.lat,venue.lon],zoom:16,controls:['zoomControl']}); new ymaps.Placemark([venue.lat,venue.lon],{balloonContent:venue.name},{preset:'islands#greenIcon'}).addTo(infoMapInstance); } else { const widget = document.getElementById('infoMapWidget'); if(widget) widget.innerHTML = '<div style="background:#F8F9FA; height:100%; display:flex; align-items:center; justify-content:center; color:#6C757D; border-radius:24px;">📍 Карта загружается...</div>'; } },100);
+    }
+    function openBookingScreen(venue) {
+        currentVenue = venue;
+        document.getElementById('venueName').innerText = venue.name;
+        document.getElementById('venueAddress').innerText = venue.address;
+        renderInfoPane(venue);
+        renderDateSelector(venue);
+        selectedDate = null; selectedTime = null; selectedDurationHours = 2.5; untilClose = false; selectedTableId = null; personsCount = 2;
+        document.getElementById('personsCount').innerText = personsCount;
+        document.getElementById('durationHours').value = '2.5';
+        document.getElementById('timeSlotsContainer').innerHTML = '';
+        document.getElementById('hallContainer').style.display = 'none';
+        document.getElementById('selectedTableInfo').style.display = 'none';
+        document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active-pane'));
+        document.getElementById('infoTab').classList.add('active-pane');
+        document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+        document.querySelector('.tab-btn[data-tab="info"]').classList.add('active');
+        document.getElementById('mainScreen').classList.remove('active');
+        document.getElementById('branchScreen').classList.remove('active');
+        document.getElementById('profileScreen').classList.remove('active');
+        document.getElementById('venueScreen').classList.add('active');
+    }
+    function openBranchScreen(networkType) {
+        let branches = [], title = "";
+        if (networkType === "italian") { branches = italianBranches; title = "Итальянцы"; }
+        else if (networkType === "chacha") { branches = chachaBranches; title = "Чача"; }
+        else { branches = chesterBranches; title = "Честер"; }
+        const branchContainer = document.getElementById('branchListContainer');
+        branchContainer.innerHTML = '';
+        branches.forEach((branch, idx) => {
+            let card = document.createElement('div');
+            card.className = 'branch-card';
+            if (networkType === "italian") { if (idx === 0) card.classList.add('branch-card-italy1'); if (idx === 1) card.classList.add('branch-card-italy2'); if (idx === 2) card.classList.add('branch-card-italy3'); if (idx === 3) card.classList.add('branch-card-italy4'); }
+            if (networkType === "chacha") { if (idx === 0) card.classList.add('branch-card-chacha1'); if (idx === 1) card.classList.add('branch-card-chacha2'); if (idx === 2) card.classList.add('branch-card-chacha3'); if (idx === 3) card.classList.add('branch-card-chacha4'); }
+            if (networkType === "chester") { if (idx === 0) card.classList.add('branch-card-chester1'); if (idx === 1) card.classList.add('branch-card-chester2'); if (idx === 2) card.classList.add('branch-card-chester3'); if (idx === 3) card.classList.add('branch-card-chester4'); }
+            card.innerHTML = `<div class="branch-name">${branch.name}</div><div class="branch-address">${branch.address}</div>${branch.phone ? `<div class="branch-phone" style="color:#2A9D8F; font-size:12px; margin-top:4px;">📞 ${branch.phone}</div>` : ''}`;
+            card.onclick = () => { openBookingScreen({ id: branch.id, name: branch.name, address: branch.address, phone: branch.phone || '', website: branch.website || '', lat: branch.lat, lon: branch.lon, cuisine: branch.cuisine || 'европейская', description: branch.description || "Ресторан европейской кухни", scheduleSunThu: branch.scheduleSunThu, scheduleFriSat: branch.scheduleFriSat, scheduleAll: branch.scheduleAll, photos: branch.photos }); };
+            branchContainer.appendChild(card);
+        });
+        document.getElementById('branchHint').innerHTML = `ВЫБЕРИТЕ ЗАВЕДЕНИЕ — ${title}`;
+        document.getElementById('mainScreen').classList.remove('active');
+        document.getElementById('venueScreen').classList.remove('active');
+        document.getElementById('profileScreen').classList.remove('active');
+        document.getElementById('branchScreen').classList.add('active');
+    }
+    function renderMainList() { let container = document.getElementById('restaurantList'); container.innerHTML = ''; mainRestaurantsList.forEach(item=>{ let card = document.createElement('div'); card.className='restaurant-card'; if(item.id==='debri') card.classList.add('debri-bg'); if(item.id==='fabrika') card.classList.add('fabrika-bg'); if(item.id==='sibir') card.classList.add('sibir-bg'); if(item.id==='wineconn') card.classList.add('wineconn-bg'); if(item.id==='terki') card.classList.add('terki-bg'); if(item.id==='ikra') card.classList.add('ikra-bg'); if(item.id==='kioto') card.classList.add('kioto-bg'); if(item.id==='pontile') card.classList.add('pontile-bg'); if(item.id==='zeleniy') card.classList.add('zeleniy-bg'); if(item.id==='italy_network') card.classList.add('italy-network-bg'); if(item.id==='chacha_network') card.classList.add('chacha-network-bg'); if(item.id==='chester_network') card.classList.add('chester-network-bg'); card.innerHTML = `<div><h3>${item.name}</h3><div class="restaurant-meta"><span>${item.address}</span>${item.rating?`<span class="rating">${item.rating}</span>`:''}</div></div><div class="arrow-icon">→</div>`; card.onclick = ()=>{ if(item.isNetwork){ if(item.networkType==='italian') openBranchScreen('italian'); else if(item.networkType==='chacha') openBranchScreen('chacha'); else openBranchScreen('chester'); } else { openBookingScreen({ id:item.id, name:item.name, address:item.address, phone:item.phone||'', website:item.website||'', lat:item.lat, lon:item.lon, rating:item.rating, cuisine:item.cuisine, description:item.description, photos:item.photos }); } }; container.appendChild(card); }); }
+    function backToMain() { document.getElementById('venueScreen').classList.remove('active'); document.getElementById('branchScreen').classList.remove('active'); document.getElementById('profileScreen').classList.remove('active'); document.getElementById('mainScreen').classList.add('active'); if(infoMapInstance) infoMapInstance.destroy(); }
+    function confirmBooking() { if(!currentVenue) return showToast('Ошибка'); if(!selectedDate) return showToast('Выберите дату'); if(!selectedTime) return showToast('Выберите время'); if(!selectedTableId) return showToast('Выберите столик на схеме зала'); let duration = untilClose ? 'до закрытия' : `${selectedDurationHours} ч`; showToast(`✅ Забронировано в ${currentVenue.name}, столик №${selectedTableId}, ${selectedDate.toLocaleDateString()} в ${selectedTime}, ${personsCount} персоны, длительность: ${duration}`); }
+    window.onload = ()=>{
+        renderMainList(); updateProfileUI();
+        document.getElementById('backToMainFromVenueBtn').onclick = backToMain;
+        document.getElementById('backFromBranchBtn').onclick = backToMain;
+        document.getElementById('backFromProfileBtn').onclick = backToMain;
+        document.getElementById('confirmBookBtn').onclick = confirmBooking;
+        document.getElementById('openProfileBtn').onclick = ()=>{ updateProfileUI(); document.getElementById('mainScreen').classList.remove('active'); document.getElementById('branchScreen').classList.remove('active'); document.getElementById('venueScreen').classList.remove('active'); document.getElementById('profileScreen').classList.add('active'); };
+        document.getElementById('scanReceiptBtn').onclick = ()=>showToast('📸 Функция сканирования в разработке');
+        document.getElementById('decPersons').onclick = ()=>{ if(personsCount>2) { personsCount--; document.getElementById('personsCount').innerText = personsCount; } };
+        document.getElementById('incPersons').onclick = ()=>{ if(personsCount<9) { personsCount++; document.getElementById('personsCount').innerText = personsCount; } };
+        let durationInput = document.getElementById('durationHours');
+        document.getElementById('decDuration').onclick = ()=>{ let val = parseFloat(durationInput.value); if(val>1) durationInput.value = (val - 0.25).toFixed(2); selectedDurationHours = parseFloat(durationInput.value); untilClose=false; };
+        document.getElementById('incDuration').onclick = ()=>{ let val = parseFloat(durationInput.value); if(val<4) durationInput.value = (val + 0.25).toFixed(2); selectedDurationHours = parseFloat(durationInput.value); untilClose=false; };
+        document.getElementById('untilCloseBtn').onclick = ()=>{ untilClose = true; showToast('Бронирование до закрытия ресторана'); };
+        document.getElementById('clearTableBtn')?.addEventListener('click', clearTableSelection);
+        document.querySelectorAll('.tab-btn').forEach(btn=>{ btn.onclick = ()=>{ let tab = btn.dataset.tab; document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active-pane')); document.getElementById(`${tab}Tab`).classList.add('active-pane'); document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); if(tab==='booking' && currentVenue && selectedDate && selectedTime) renderHall(); }; });
+        window.renderHall = renderHall;
+    };
+</script>
+</body>
+</html>
